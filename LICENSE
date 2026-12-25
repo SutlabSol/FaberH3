@@ -1,4 +1,5 @@
-FaberH3 Placeholder License Notice
+MIT License
 
-This placeholder launcher is original FaberSuite code (MIT).
-Any future non-AGPL upstream Halo 3 integration remains isolated from AGPL-3.0 binaries via the out-of-process FaberOnline IPC/Launch contract.
+Copyright (c) 2026 FaberSuite Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies.
