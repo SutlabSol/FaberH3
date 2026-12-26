@@ -1,0 +1,2 @@
+upstream=https://github.com/summers-aaron/halo-3
+commit=fd0106503afb9ebc39af7321254bc7f27a9335b3
