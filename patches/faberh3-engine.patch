@@ -10614,11 +10614,32 @@ index 6950790..02e45c4 100644
              while (*repl != 0 && out + 1 < dst_cap)
                  dst[out++] = *repl++;
              p += 9;
+diff --git a/source/objects/objects.cpp b/source/objects/objects.cpp
+index 639dfdb..93e7030 100644
+--- a/source/objects/objects.cpp
++++ b/source/objects/objects.cpp
+@@ -735,11 +735,13 @@ long object_get_player_index(long object_index)
+     {
+         s_object_header *header = object_header_get(object_index);
+         long controller_index = -1;
+-        if ((1 << header->object_type) & 1)
++        /* port: null-guard header/player_data/game_engine_globals when queried outside gameplay (e.g. UI shell) */
++        if (header && header->datum && ((1 << header->object_type) & 1))
+             controller_index = ((unit_datum *)header->datum)->unit.controller_player_index;
+-        if (controller_index != -1 && datum_try_and_get(player_data, controller_index))
++        if (controller_index != -1 && player_data && datum_try_and_get(player_data, controller_index))
+             player_index = controller_index;
+-        else if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10 &&
++        else if (game_engine_globals && game_engine_globals->game_engine_index >= 1 &&
++                 game_engine_globals->game_engine_index <= 10 &&
+                  game_engines[game_engine_globals->game_engine_index])
+             player_index = current_game_engine()->object_get_emblem_player(object_index);
+     }
 diff --git a/source/render_methods/render_method_submit.cpp b/source/render_methods/render_method_submit.cpp
-index 9741c9f..cfd5055 100644
+index 9741c9f..ab883a5 100644
 --- a/source/render_methods/render_method_submit.cpp
 +++ b/source/render_methods/render_method_submit.cpp
-@@ -1405,6 +1405,37 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory
+@@ -1405,6 +1405,33 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory
      if (postprocess->flags & 2)
          rasterizer_set_alpha_test_enabled(0, 0);
  }
@@ -10631,21 +10652,17 @@ index 9741c9f..cfd5055 100644
 +{
 +    if (faber_bridge_is_xbox360_pure())
 +        return false;
++    game_globals_storage *gg = tls_game_globals();
++    if (!gg)
++        return false;
 +    if (!port_get_faber_emblem_texture())
 +        return false;
-+    if (tls_game_globals()->options.game_mode == 3)
-+    {
-+        if (context == -1)
-+            return true;
-+        long local_user = player_get_user_from_controller(0);
-+        long local_player = (local_user != -1) ? player_index_from_user_index(local_user) : -1;
-+        long obj_player = object_get_player_index(context);
-+        return (obj_player == -1 || local_player == -1 || obj_player == local_player);
-+    }
-+    if (context == -1)
++    if (gg->options.game_mode == 3)
++        return true;
++    if (context == -1 || !tls_player_mapping_globals() || !tls_player_data())
 +        return false;
 +    long local_user = player_get_user_from_controller(0);
-+    if (local_user == -1)
++    if (local_user < 0 || local_user >= 4)
 +        return false;
 +    long local_player = player_index_from_user_index(local_user);
 +    if (local_player == -1)
@@ -10656,7 +10673,7 @@ index 9741c9f..cfd5055 100644
  bool render_method_submit_update_animated_state(long context, const c_render_method *render_method, long entry_point,
                                                  bool force, bool set_sampler_state)
  {
-@@ -1450,6 +1481,22 @@ bool render_method_submit_update_animated_state(long context, const c_render_met
+@@ -1450,6 +1477,22 @@ bool render_method_submit_update_animated_state(long context, const c_render_met
                              static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
                      }
                      c_rasterizer::x_last_sampler_textures[route->register_index] = -1;
@@ -10679,7 +10696,7 @@ index 9741c9f..cfd5055 100644
                      render_method_submit_set_bitmap_texture(c_rasterizer::get_device(), 0, route->register_index,
                                                              texture->bitmap.index, bitmap_index);
                  }
-@@ -2175,6 +2222,12 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
+@@ -2175,6 +2218,12 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
              alpha = c_render_method_data::m_context_interface(c_render_method_data::m_context, alpha_function, -1);
          }
          render_method_submit_color(value, render_method_submit_player_color(color_index), alpha);
