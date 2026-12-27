@@ -33,7 +33,7 @@
 #define APP_SLUG         "faberh3"
 #define APP_TITLE        "HALO 3"
 #define APP_SUBTITLE     "FaberH3 - Native Halo 3 PC Port (Vulkan)"
-#define APP_VERSION      "0.9.1"
+#define APP_VERSION      "0.10.7"
 #define APP_ENGINE_NAME  "halo3-native-vulkan"
 #define APP_ENGINE_EXE   "halo3_probe.exe"
 #define APP_SHADER_PACK  "halo3_shaders_performance.pack"
