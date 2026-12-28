@@ -34,7 +34,7 @@
 #define APP_SLUG         "faberh3"
 #define APP_TITLE        "HALO 3"
 #define APP_SUBTITLE     "FaberH3 - Native Halo 3 PC Port (Vulkan)"
-#define APP_VERSION      "0.10.9"
+#define APP_VERSION      "0.10.10"
 #define APP_BLAM_TITLE_ID "4D5307E6"
 #define APP_ENGINE_NAME  "halo3-native-vulkan"
 #define APP_ENGINE_EXE   "halo3_probe.exe"
@@ -118,7 +118,8 @@ static int check_suite_launch_gate(DWORD *out_pid)
 	if (out_pid) *out_pid = 0;
 	if (!env_get("HALO_EXTERNAL_LAUNCHPAD", lp, sizeof(lp)) || strcmp(lp, "1") != 0)
 		return 0;
-	if (!env_get("HALO_FABERLIVE_OVERLAY_PID", pid_s, sizeof(pid_s)))
+	if (!env_get("HALO_SUITE_LAUNCH_PID", pid_s, sizeof(pid_s)) &&
+		!env_get("HALO_FABERLIVE_OVERLAY_PID", pid_s, sizeof(pid_s)))
 		return 0;
 	pid = (DWORD)strtoul(pid_s, NULL, 10);
 	if (pid == 0)
@@ -739,18 +740,35 @@ static int launch_real_engine(const char *exe_dir)
 	SetEnvironmentVariableA("HALO_DISABLE_SELF_UPDATE", "1");
 	if (!env_get("HALO3_LIVE_SERVER", tmp, sizeof(tmp)))
 		SetEnvironmentVariableA("HALO3_LIVE_SERVER", "");
-	if (g_st.relay_addr[0])
-		SetEnvironmentVariableA("HALO_FABER_RELAY_ADDR", g_st.relay_addr);
-	if (g_st.cosmetics_file[0])
-		SetEnvironmentVariableA("HALO_FABER_COSMETICS_FILE", g_st.cosmetics_file);
-	if (g_st.hubs_file[0])
-		SetEnvironmentVariableA("HALO_FABER_HUBS_FILE", g_st.hubs_file);
-	SetEnvironmentVariableA("HALO_FABER_API_URL", g_st.api_url[0] ? g_st.api_url : "https://halostats.cc");
-	if (!g_st.xbox360_mode && g_st.blam_live_url[0])
+	if (g_st.xbox360_mode)
 	{
-		SetEnvironmentVariableA("HALO_FABER_BLAM_LIVE_URL", g_st.blam_live_url);
-		SetEnvironmentVariableA("HALO3_BLAM_LIVE_URL", g_st.blam_live_url);
-		SetEnvironmentVariableA("HALO_BLAM_TITLE_ID", APP_BLAM_TITLE_ID);
+		SetEnvironmentVariableA("HALO_FABER_RELAY_ADDR", NULL);
+		SetEnvironmentVariableA("HALO_FABER_COSMETICS_FILE", NULL);
+		SetEnvironmentVariableA("HALO_FABER_COSMETICS_DIR", NULL);
+		SetEnvironmentVariableA("HALO_FABER_HUBS_FILE", NULL);
+		SetEnvironmentVariableA("HALO_FABER_API_URL", NULL);
+		SetEnvironmentVariableA("HALO_FABER_MCC_DIR", NULL);
+		SetEnvironmentVariableA("HALO_FABER_WORKSHOP_DIR", NULL);
+		SetEnvironmentVariableA("HALO_FABER_BLAM_LIVE_URL", NULL);
+		SetEnvironmentVariableA("HALO3_BLAM_LIVE_URL", NULL);
+		SetEnvironmentVariableA("HALO_BLAM_TITLE_ID", NULL);
+		SetEnvironmentVariableA("HALO_NAMEPLATE_ENABLED", "false");
+	}
+	else
+	{
+		if (g_st.relay_addr[0])
+			SetEnvironmentVariableA("HALO_FABER_RELAY_ADDR", g_st.relay_addr);
+		if (g_st.cosmetics_file[0])
+			SetEnvironmentVariableA("HALO_FABER_COSMETICS_FILE", g_st.cosmetics_file);
+		if (g_st.hubs_file[0])
+			SetEnvironmentVariableA("HALO_FABER_HUBS_FILE", g_st.hubs_file);
+		SetEnvironmentVariableA("HALO_FABER_API_URL", g_st.api_url[0] ? g_st.api_url : "https://halostats.cc");
+		if (g_st.blam_live_url[0])
+		{
+			SetEnvironmentVariableA("HALO_FABER_BLAM_LIVE_URL", g_st.blam_live_url);
+			SetEnvironmentVariableA("HALO3_BLAM_LIVE_URL", g_st.blam_live_url);
+			SetEnvironmentVariableA("HALO_BLAM_TITLE_ID", APP_BLAM_TITLE_ID);
+		}
 	}
 
 	memset(&sa, 0, sizeof(sa));
